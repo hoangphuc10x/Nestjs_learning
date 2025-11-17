@@ -1,0 +1,55 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+input AddUserToDepartmentInput {
+  departmentId: Int!
+  userId: String!
+}
+
+input CreateDepartmentInput {
+  departmentName: String!
+  status: String
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type Department {
+  departmentName: String!
+  id: Int!
+  status: String
+  userDepartments: [UserDepartment!]
+}
+
+type Mutation {
+  addUserToDepartment(input: AddUserToDepartmentInput!): UserDepartment!
+  createDepartment(input: CreateDepartmentInput!): Department!
+}
+
+type Query {
+  department(id: Int!): Department!
+  departments: [Department!]!
+}
+
+type UserDepartment {
+  assignedAt: DateTime!
+  department: Department!
+  id: Int!
+  status: String
+  user: UserEntity!
+}
+
+type UserEntity {
+  avatarUrl: String
+  email: String!
+  password: String!
+  phone: String!
+  refreshToken: String
+  role: String
+  userDepartments: [UserDepartment!]
+  userid: ID!
+  username: String!
+}
