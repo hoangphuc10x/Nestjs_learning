@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Department } from './entities/department.entity';
-import { UserDepartment } from './entities/user-department.entity';
+import { DepartmentEntity } from './entities/department.entity';
+import { UserDepartmentEntity } from './entities/user-department.entity';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
 import { UserEntity } from '../users/entities/users.entity';
@@ -10,14 +10,14 @@ import { UserEntity } from '../users/entities/users.entity';
 @Injectable()
 export class DepartmentService {
   constructor(
-    @InjectRepository(Department)
-    private departmentRepo: Repository<Department>,
+    @InjectRepository(DepartmentEntity)
+    private departmentRepo: Repository<DepartmentEntity>,
 
     @InjectRepository(UserEntity)
     private userRepo: Repository<UserEntity>,
 
-    @InjectRepository(UserDepartment)
-    private userDeptRepo: Repository<UserDepartment>,
+    @InjectRepository(UserDepartmentEntity)
+    private userDeptRepo: Repository<UserDepartmentEntity>,
   ) {}
 
   findAll() {

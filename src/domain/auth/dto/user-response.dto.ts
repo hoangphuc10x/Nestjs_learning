@@ -1,6 +1,5 @@
-import { IsString, IsEnum, IsOptional } from 'class-validator';
+import { IsString, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { Role } from '../../../common/enums/role.enum';
 
 export class UserResponseDto {
   @ApiProperty({ description: 'Unique ID of the user' })
@@ -19,9 +18,8 @@ export class UserResponseDto {
   @IsString()
   email: string;
 
-  @ApiProperty({ description: 'Role of the user', enum: Role })
-  @IsEnum(Role)
-  role: Role;
+  @ApiProperty({ description: 'Role of the user' })
+  role: string;
 
   @ApiProperty({ description: 'Avatar URL of the user', required: false })
   @IsString()

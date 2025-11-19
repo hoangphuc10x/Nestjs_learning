@@ -7,6 +7,23 @@ input AddUserToDepartmentInput {
   userId: String!
 }
 
+type AuthPayload {
+  accessToken: String!
+  expiresIn: Int!
+  refreshToken: String!
+  user: UserEntity!
+}
+
+input ConfirmRegisterInput {
+  avatarUrl: String
+  code: String!
+  email: String!
+  password: String!
+  phone: String!
+  role: String
+  username: String!
+}
+
 input CreateDepartmentInput {
   departmentName: String!
   status: String
@@ -17,26 +34,77 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
-type Department {
+type DepartmentEntity {
   departmentName: String!
   id: Int!
   status: String
-  userDepartments: [UserDepartment!]
+  userDepartments: [UserDepartmentEntity!]
+}
+
+input LoginInput {
+  password: String!
+  phone: String!
 }
 
 type Mutation {
-  addUserToDepartment(input: AddUserToDepartmentInput!): UserDepartment!
-  createDepartment(input: CreateDepartmentInput!): Department!
+  addUserToDepartment(input: AddUserToDepartmentInput!): UserDepartmentEntity!
+  confirmRegister(input: ConfirmRegisterInput!): UserEntity!
+  createDepartment(input: CreateDepartmentInput!): DepartmentEntity!
+  deleteUser(id: String!): Boolean!
+  login(input: LoginInput!): AuthPayload!
+  logout: Boolean!
+  refreshToken: RefreshTokenPayload!
+  registerRequest(input: RegisterInput!): Boolean!
+  updateUser(id: String!, input: UpdateUserDto!): UserEntity!
 }
 
 type Query {
-  department(id: Int!): Department!
-  departments: [Department!]!
+  activeUsersInDepartment(departmentId: Int!): [UserEntity!]!
+  department(id: Int!): DepartmentEntity!
+  departments: [DepartmentEntity!]!
+  me: UserEntity!
+  use(id: String!): UserEntity!
+  user: [UserEntity!]!
 }
 
-type UserDepartment {
+type RefreshTokenPayload {
+  accessToken: String
+  expiresIn: Float
+  refreshToken: String
+}
+
+input RegisterInput {
+  avatarUrl: String
+  email: String!
+  password: String!
+  phone: String!
+  role: Role
+  username: String!
+}
+
+enum Role {
+  Admin
+  User
+}
+
+type RoleEntity {
+  id: ID!
+  roleName: String!
+  users: [UserEntity!]
+}
+
+input UpdateUserDto {
+  avatarUrl: String
+  email: String
+  password: String
+  phone: String
+  role: String
+  username: String
+}
+
+type UserDepartmentEntity {
   assignedAt: DateTime!
-  department: Department!
+  department: DepartmentEntity!
   id: Int!
   status: String
   user: UserEntity!
@@ -45,11 +113,9 @@ type UserDepartment {
 type UserEntity {
   avatarUrl: String
   email: String!
-  password: String!
   phone: String!
-  refreshToken: String
-  role: String
-  userDepartments: [UserDepartment!]
+  role: RoleEntity
+  userDepartments: [UserDepartmentEntity!]
   userid: ID!
   username: String!
 }

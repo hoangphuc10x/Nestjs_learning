@@ -1,4 +1,10 @@
+import { registerEnumType } from '@nestjs/graphql';
+
 export enum Role {
-  User = 'user',
-  Admin = 'admin',
+  User = '1',
+  Admin = '2',
 }
+
+registerEnumType(Role, {
+  name: 'Role',
+});

@@ -26,8 +26,11 @@ export class RoleGuard implements CanActivate {
       throw new ForbiddenException('User not found');
     }
 
-    if (!requireRole.includes(user.role)) {
-      throw new ForbiddenException(`Access denied for role ${user.role}`);
+    // Assuming RoleEntity has a 'name' property that matches the Role enum value
+    const userRoleEnum = user.role as Role;
+
+    if (!requireRole.includes(userRoleEnum)) {
+      throw new ForbiddenException(`Access denied for role ${userRoleEnum}`);
     }
 
     return true;

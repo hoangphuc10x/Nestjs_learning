@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CacheModule } from '@nestjs/cache-manager';
 import { redisStore } from 'cache-manager-redis-store';
 import { typeOrmConfig } from './config/database.config';
+import redisConfig from './config/redis.config';
 import { UserModule } from './domain/users/users.module';
 import { AuthModule } from './domain/auth/auth.module';
 import { TaskModule } from './domain/task/task.module';
@@ -17,7 +18,11 @@ import { DepartmentModule } from './domain/department/department.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [redisConfig],
+    }),
+
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -28,30 +33,37 @@ import { DepartmentModule } from './domain/department/department.module';
 
     CacheModule.registerAsync({
       isGlobal: true,
-      useFactory: async () => ({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: async (config: ConfigService) => ({
         store: await redisStore({
-          host: 'localhost',
-          port: 6379,
+          host: config.get<string>('redis.host'),
+          port: config.get<number>('redis.port'),
         }),
-        ttl: 1800, // time default : 30m
+        ttl: config.get('redis.ttl'),
       }),
     }),
+
     ScheduleModule.forRoot(),
     UserModule,
     AuthModule,
     TaskModule,
     AuditLogModule,
+
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
-      autoSchemaFile: join(process.cwd(), 'src/schema.gql'), // tự động sinh schema
+      autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
       sortSchema: true,
-      playground: true, // bật giao diện test tại /graphql
+      playground: true,
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      context: ({ req, res }) => ({ req, res }),
     }),
+
     DepartmentModule,
   ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(IpMiddleware).forRoutes('*'); // use for all route
+    consumer.apply(IpMiddleware).forRoutes('*');
   }
 }

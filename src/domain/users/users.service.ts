@@ -5,12 +5,15 @@ import { UserEntity } from './entities/users.entity';
 import { UpdateUserDto } from './dto/user-update.dtos';
 import { UserResponseDto } from '../auth/dto/user-response.dto';
 import * as bcrypt from 'bcrypt';
+import { UserDepartmentEntity } from '../department/entities/user-department.entity';
 
 @Injectable()
 export class UserService {
   constructor(
     @InjectRepository(UserEntity)
     private userRepository: Repository<UserEntity>,
+    @InjectRepository(UserDepartmentEntity)
+    private userDeptRepo: Repository<UserDepartmentEntity>,
   ) {}
 
   async findAll(): Promise<UserResponseDto[]> {
@@ -20,7 +23,7 @@ export class UserService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role,
+      role: user.role.roleName,
       avatarUrl: user.avatarUrl,
     }));
   }
@@ -35,7 +38,7 @@ export class UserService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role,
+      role: user.role.roleName,
       avatarUrl: user.avatarUrl,
     };
   }
@@ -77,7 +80,7 @@ export class UserService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role,
+      role: user.role.roleName,
       avatarUrl: user.avatarUrl,
     };
   }
@@ -107,7 +110,7 @@ export class UserService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role,
+      role: user.role.roleName,
       avatarUrl: user.avatarUrl,
     };
   }
@@ -118,5 +121,16 @@ export class UserService {
       throw new NotFoundException('User not found');
     }
     await this.userRepository.delete(id);
+  }
+
+  async getActiveUsers(departmentId: number) {
+    const joinRecords = await this.userDeptRepo.find({
+      where: {
+        department: { id: departmentId },
+        status: 'active',
+      },
+      relations: ['user'],
+    });
+    return joinRecords.map((record) => record.user);
   }
 }

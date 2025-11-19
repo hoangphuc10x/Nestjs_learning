@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -6,12 +11,15 @@ import * as bcrypt from 'bcrypt';
 import { UserEntity } from '../users/entities/users.entity';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { LoginDto } from './dto/login.dto';
-import { CreateUserDto } from '../users/dto/create-user.dtos';
 import { UserResponseDto } from './dto/user-response.dto';
 import { JwtPayload } from '../../common/share/jwt-payload.interface';
 import { AuditLogService } from '../auditLog/audit-log.service';
 import { Action } from 'src/common/enums/action.enum';
-import { Request } from 'express';
+import { Request, Response } from 'express';
+import { LoginInput } from './inputs/login.input';
+import { RoleEntity } from '../users/entities/roles.entity';
+import { CreateUserInput } from '../users/inputs/CreateUserInput';
+import { RefreshTokenInput } from './inputs/refresh-token.input';
 
 @Injectable()
 export class AuthService {
@@ -20,6 +28,8 @@ export class AuthService {
     private userRepository: Repository<UserEntity>,
     @InjectRepository(RefreshToken)
     private refreshTokenRepository: Repository<RefreshToken>,
+    @InjectRepository(RoleEntity)
+    private roleRepository: Repository<RoleEntity>,
     private jwtService: JwtService,
     private auditLogService: AuditLogService,
   ) {}
@@ -40,16 +50,29 @@ export class AuthService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role,
+      role: user.role.roleName,
       avatarUrl: user.avatarUrl,
     };
   }
 
-  async register(dto: CreateUserDto) {
-    const hashedPassword = await bcrypt.hash(dto.password, 10);
+  async register(input: CreateUserInput) {
+    const hashedPassword = await bcrypt.hash(input.password, 10);
+    const role = await this.roleRepository.findOne({
+      where: { id: input.roleId },
+    });
+
+    if (!role) {
+      throw new BadRequestException('Role not found');
+    }
+
+    // 🔥 2. Tạo user với roleEntity
     const user = this.userRepository.create({
-      ...dto,
+      username: input.username,
+      email: input.email,
+      phone: input.phone,
       password: hashedPassword,
+      avatarUrl: input.avatarUrl,
+      role: role,
     });
 
     await this.userRepository.save(user);
@@ -64,7 +87,7 @@ export class AuthService {
     };
   }
 
-  async login(req: Request, loginDto: LoginDto) {
+  async login(req: Request, loginDto: LoginInput, res: Response) {
     const user = await this.validateUser(loginDto);
     const payload: JwtPayload = {
       sub: user.userid,
@@ -76,11 +99,28 @@ export class AuthService {
       secret: process.env.JWT_ACCESS_SECRET || 'access_secret',
       expiresIn: '15m',
     });
+    const refreshToken = await this.generateRefreshToken(user);
+
+    // Set cookies
+    res.cookie('access_token', accessToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false,
+      maxAge: 15 * 60 * 1000,
+    });
+
+    res.cookie('refresh_token', refreshToken.token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
     const ip =
       (req as Request & { clientIp?: string }).clientIp === '::1'
         ? '127.0.0.5'
         : (req as Request & { clientIp?: string }).clientIp || 'Unknown';
-    const refreshToken = await this.generateRefreshToken(user);
+
     // log action login
     await this.auditLogService.logAction({
       userId: user.userid,
@@ -99,7 +139,7 @@ export class AuthService {
     };
   }
 
-  async refreshToken(refreshToken: string) {
+  async refreshToken(refreshToken: string, res: Response) {
     const tokenRecord = await this.refreshTokenRepository.findOne({
       where: { token: refreshToken },
       relations: ['user'],
@@ -134,13 +174,24 @@ export class AuthService {
       const newRefreshToken = await this.generateRefreshToken({
         userid: user.userid,
         username: user.username,
-        phone: user.phone,
-        email: user.email,
-        role: user.role,
-        avatarUrl: user.avatarUrl,
+        role: user.role.roleName,
       });
 
       await this.refreshTokenRepository.delete({ id: tokenRecord.id });
+
+      res.cookie('access_token', newAccessToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 15 * 60 * 1000,
+      });
+
+      res.cookie('refresh_token', newRefreshToken.token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
 
       return {
         access_token: newAccessToken,
@@ -152,8 +203,12 @@ export class AuthService {
     }
   }
 
-  async generateRefreshToken(user: UserResponseDto): Promise<RefreshToken> {
-    const payload: JwtPayload = { sub: user.userid, username: user.username, role: user.role };
+  async generateRefreshToken(user: RefreshTokenInput): Promise<RefreshToken> {
+    const payload: JwtPayload = {
+      sub: user.userid,
+      username: user.username,
+      role: user.role,
+    };
     const token = this.jwtService.sign(payload, {
       secret: process.env.JWT_REFRESH_SECRET || 'refresh_secret',
       expiresIn: '7d',
@@ -162,8 +217,8 @@ export class AuthService {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7);
 
-    const userEntity = await this.userRepository.findOne({ where: { userid: user.userid } });
-    if (!userEntity) {
+    const userInfo = await this.userRepository.findOne({ where: { userid: user.userid } });
+    if (!userInfo) {
       throw new NotFoundException('User not found');
     }
 
@@ -176,7 +231,7 @@ export class AuthService {
 
     const refreshToken = this.refreshTokenRepository.create({
       token,
-      user: userEntity,
+      user: userInfo,
       expiresAt,
     });
 

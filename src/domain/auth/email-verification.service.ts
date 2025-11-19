@@ -14,12 +14,12 @@ export class EmailVerificationService {
   private verificationCodes = new Map<string, string>();
 
   async generateCode(email: string, phone: string): Promise<string> {
-    // const existingEmail = await this.userRepository.findOne({
-    //   where: [{ email: email }],
-    // });
-    // if (existingEmail) {
-    //   throw new ConflictException('Email already registered');
-    // }
+    const existingEmail = await this.userRepository.findOne({
+      where: [{ email: email }],
+    });
+    if (existingEmail) {
+      throw new ConflictException('Email already registered');
+    }
     const existingPhone = await this.userRepository.findOne({
       where: [{ phone: phone }],
     });

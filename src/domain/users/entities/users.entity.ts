@@ -1,9 +1,9 @@
 import { ObjectType, Field, ID } from '@nestjs/graphql';
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
-import { Role } from 'src/common/enums/role.enum';
-import { UserDepartment } from 'src/domain/department/entities/user-department.entity';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
+import { RoleEntity } from './roles.entity';
+import { UserDepartmentEntity } from 'src/domain/department/entities/user-department.entity';
 
-@ObjectType() // ✅ Bắt buộc để Nest GraphQL hiểu đây là kiểu đầu ra
+@ObjectType()
 @Entity({ name: 'users' })
 export class UserEntity {
   @Field(() => ID)
@@ -22,28 +22,22 @@ export class UserEntity {
   @Column()
   email: string;
 
-  @Field()
   @Column()
   password: string;
 
-  @Field(() => String, { nullable: true })
-  @Column({
-    type: 'enum',
-    enum: Role,
-    default: Role.User,
-    nullable: true,
-  })
-  role: Role;
+  @Field(() => RoleEntity, { nullable: true })
+  @ManyToOne(() => RoleEntity, (role) => role.users, { eager: true })
+  @JoinColumn({ name: 'role_id' })
+  role: RoleEntity;
 
   @Field({ nullable: true })
   @Column({ nullable: true })
   avatarUrl?: string;
 
-  @Field({ nullable: true })
   @Column({ nullable: true })
   refreshToken?: string;
 
-  @Field(() => [UserDepartment], { nullable: true })
-  @OneToMany(() => UserDepartment, (ud) => ud.user)
-  userDepartments?: UserDepartment[];
+  @Field(() => [UserDepartmentEntity], { nullable: true })
+  @OneToMany(() => UserDepartmentEntity, (ud) => ud.user)
+  userDepartments?: UserDepartmentEntity[];
 }

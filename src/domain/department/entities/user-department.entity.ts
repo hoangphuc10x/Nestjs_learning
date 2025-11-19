@@ -1,22 +1,24 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
-import { Entity, PrimaryGeneratedColumn, ManyToOne, Column } from 'typeorm';
-import { Department } from './department.entity';
+import { Entity, PrimaryGeneratedColumn, ManyToOne, Column, JoinColumn } from 'typeorm';
 import { UserEntity } from 'src/domain/users/entities/users.entity';
+import { DepartmentEntity } from './department.entity';
 
 @ObjectType()
 @Entity({ name: 'user_department' })
-export class UserDepartment {
+export class UserDepartmentEntity {
   @Field(() => Int)
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne(() => UserEntity, (user) => user.userDepartments, { onDelete: 'CASCADE' })
   @Field(() => UserEntity)
+  @ManyToOne(() => UserEntity, (user) => user.userDepartments, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' }) // 👈 rõ ràng
   user: UserEntity;
 
-  @ManyToOne(() => Department, (dept) => dept.userDepartments, { onDelete: 'CASCADE' })
-  @Field(() => Department)
-  department: Department;
+  @Field(() => DepartmentEntity)
+  @ManyToOne(() => DepartmentEntity, (dept) => dept.userDepartments, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'department_id' }) // 👈 rõ ràng
+  department: DepartmentEntity;
 
   @Field({ nullable: true })
   @Column({ default: 'active' })
