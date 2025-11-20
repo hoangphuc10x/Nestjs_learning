@@ -57,6 +57,18 @@ import { DepartmentModule } from './domain/department/department.module';
       playground: true,
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       context: ({ req, res }) => ({ req, res }),
+      //custom error filter
+      formatError: (error) => {
+        return {
+          message: error.message,
+          path: error.path,
+          locations: error.locations,
+          extensions: {
+            code: error.extensions?.code ?? 'INTERNAL_SERVER_ERROR',
+            statusCode: error.extensions?.statusCode ?? 500,
+          },
+        };
+      },
     }),
 
     DepartmentModule,
