@@ -2,8 +2,7 @@ import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@
 import { Reflector } from '@nestjs/core';
 import { ROLE_KEY } from '../decorators/roles.decorator';
 import { Role } from '../enums/role.enum';
-import { Request } from 'express';
-import { JwtPayload } from 'src/common/share/jwt-payload.interface';
+import { GqlExecutionContext } from '@nestjs/graphql';
 
 @Injectable()
 export class RoleGuard implements CanActivate {
@@ -19,14 +18,14 @@ export class RoleGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<Request>();
-    const user = request.user as JwtPayload;
+    const ctx = GqlExecutionContext.create(context);
+    const user = ctx.getContext().req.user;
 
     if (!user) {
-      throw new ForbiddenException('User not found');
+      throw new ForbiddenException('User not authenticated');
     }
 
-    // Assuming RoleEntity has a 'name' property that matches the Role enum value
+    // Nếu user.role nằm trong requiredRoles
     const userRoleEnum = user.role as Role;
 
     if (!requireRole.includes(userRoleEnum)) {

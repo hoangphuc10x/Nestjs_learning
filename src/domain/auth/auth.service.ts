@@ -50,7 +50,7 @@ export class AuthService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role.roleName,
+      role: user.role.id,
       avatarUrl: user.avatarUrl,
     };
   }
@@ -167,14 +167,14 @@ export class AuthService {
       }
 
       const newAccessToken = this.jwtService.sign(
-        { sub: user.userid, username: user.username, role: user.role },
+        { sub: user.userid, username: user.username, role: user.role.id },
         { secret: process.env.JWT_ACCESS_SECRET || 'access_secret', expiresIn: '15m' },
       );
 
       const newRefreshToken = await this.generateRefreshToken({
         userid: user.userid,
         username: user.username,
-        role: user.role.roleName,
+        role: user.role.id,
       });
 
       await this.refreshTokenRepository.delete({ id: tokenRecord.id });

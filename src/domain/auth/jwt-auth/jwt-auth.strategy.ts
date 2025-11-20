@@ -8,8 +8,12 @@ dotenv.config();
 @Injectable()
 export class JwtStrategy extends PassportStrategy(JwtStrategyBase) {
   constructor() {
+    const cookieExtractor = (req) => {
+      return (req?.cookies?.access_token || null) as string;
+    };
+
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: ExtractJwt.fromExtractors([cookieExtractor]),
       ignoreExpiration: false,
       secretOrKey: process.env.JWT_ACCESS_SECRET as string,
     });

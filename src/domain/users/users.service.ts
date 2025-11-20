@@ -23,7 +23,7 @@ export class UserService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role.roleName,
+      role: user.role.id,
       avatarUrl: user.avatarUrl,
     }));
   }
@@ -38,7 +38,7 @@ export class UserService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role.roleName,
+      role: user.role.id,
       avatarUrl: user.avatarUrl,
     };
   }
@@ -80,7 +80,7 @@ export class UserService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role.roleName,
+      role: user.role.id,
       avatarUrl: user.avatarUrl,
     };
   }
@@ -110,7 +110,7 @@ export class UserService {
       username: user.username,
       phone: user.phone,
       email: user.email,
-      role: user.role.roleName,
+      role: user.role.id,
       avatarUrl: user.avatarUrl,
     };
   }

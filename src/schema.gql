@@ -53,7 +53,7 @@ type Mutation {
   deleteUser(id: String!): Boolean!
   login(input: LoginInput!): AuthPayload!
   logout: Boolean!
-  refreshToken: RefreshTokenPayload
+  refreshToken: RefreshTokenPayload!
   registerRequest(input: RegisterInput!): Boolean!
   updateUser(id: String!, input: UpdateUserDto!): UserEntity!
 }
